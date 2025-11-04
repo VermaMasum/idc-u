@@ -1,0 +1,210 @@
+// ======================== GENERATOR & DATASOURCE ========================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ======================== TITLES & OPTIONS (ONBOARDING) ========================
+
+model OnboardingTitle {
+  id        Int               @id @default(autoincrement())
+  title     String
+  createdAt DateTime          @default(now())
+
+  // Relations
+  options   OnboardingOption[]
+}
+
+model OnboardingOption {
+  id         Int               @id @default(autoincrement())
+  titleId    Int?               // make this optional
+  step       Int?
+  category   String?
+  label      String
+  createdAt  DateTime          @default(now())
+
+  // Relations
+  title      OnboardingTitle?   @relation(fields: [titleId], references: [id])
+  preferences UserPreferences[]
+}
+
+
+// ======================== USER MODULE ========================
+
+model User {
+  id            Int               @id @default(autoincrement())
+  name          String
+  email         String            @unique
+  password      String
+  profilePic    String?
+  mobile        String
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  plans         Plan[]
+  calendars     Calendar[]
+  favorites     Favorites[]
+  reviews       Review[]
+  preferences   UserPreferences?
+}
+
+
+
+// ======================== ENUMS ========================
+
+enum RelationStatus {
+  SINGLE
+  CUFFED
+  SOMEWHERE_BETWEEN
+}
+
+// ======================== VENUE MODULE ========================
+
+model Venue {
+  id             Int         @id @default(autoincrement())
+  name           String
+  area           String?
+  category       String?
+  vibe           String?
+  address        Json?
+  description    String?
+  photos         String[]
+  rating         Float?
+  specialFeatures String[]
+  createdAt      DateTime    @default(now())
+
+  plans          Plan[]
+  collections    Collection[]
+  reviews        Review[]
+}
+
+// ======================== PLAN MODULE ========================
+
+model Plan {
+  id                Int         @id @default(autoincrement())
+  title             String
+  description       String?
+  vibe              String?
+  area              String?
+  scheduledTime     DateTime?
+  activityType      String?
+  privacyLevel      String?
+  notes             String?
+  reservationStatus String?
+  featuredUntil     DateTime?
+  specialOffer      String?
+  createdAt         DateTime    @default(now())
+  userId            Int?
+  venueId           Int?
+
+  user        User?       @relation(fields: [userId], references: [id])
+  venue       Venue?      @relation(fields: [venueId], references: [id])
+  calendars   Calendar[]
+  reviews     Review[]
+}
+
+// ======================== CALENDAR MODULE ========================
+
+model Calendar {
+  id          Int        @id @default(autoincrement())
+  userId      Int
+  planId      Int
+  title       String
+  description String?
+  date        DateTime
+  time        String?
+  category    String?
+
+  user        User       @relation(fields: [userId], references: [id])
+  plan        Plan       @relation(fields: [planId], references: [id])
+}
+
+// ======================== COLLECTION MODULE ========================
+
+model Collection {
+  id          Int         @id @default(autoincrement())
+  venueId     Int
+  createdAt   DateTime    @default(now())
+
+  venue       Venue       @relation(fields: [venueId], references: [id])
+  favorites   Favorites[]
+}
+
+// ======================== FAVORITES MODULE ========================
+
+model Favorites {
+  id            Int         @id @default(autoincrement())
+  userId        Int
+  collectionId  Int
+  title         String?
+  createdAt     DateTime    @default(now())
+
+  user          User        @relation(fields: [userId], references: [id])
+  collection    Collection  @relation(fields: [collectionId], references: [id])
+}
+
+// ======================== REVIEW MODULE ========================
+
+model Review {
+  id          Int        @id @default(autoincrement())
+  userId      Int
+  planId      Int?
+  venueId     Int?
+  rating      Int
+  comment     String?
+  createdAt   DateTime   @default(now())
+
+  user        User       @relation(fields: [userId], references: [id])
+  plan        Plan?      @relation(fields: [planId], references: [id])
+  venue       Venue?     @relation(fields: [venueId], references: [id])
+}
+
+// ======================== USER PREFERENCES MODULE ========================
+
+model UserPreferences {
+  id               Int               @id @default(autoincrement())
+  userId           Int               @unique
+  relationStatus   RelationStatus?
+  vibes            Int[]
+  activities       Int[]
+  avoidPreference  Int[]
+  feelingExtra     Boolean?
+  favouriteArea    Json?
+  dietaryNeed      Json?
+  specialFeature   Json?
+  otherNotes       String?
+  createdAt        DateTime          @default(now())
+
+  // Relations
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  options          OnboardingOption[]
+}
+
+// ======================== OTP MODULE ========================
+
+model OTP {
+  id        Int      @id @default(autoincrement())
+  email     String
+  otp       String
+  type      String   // "FORGOT_PASSWORD" or "VERIFY_EMAIL"
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email, otp])
+  @@index([expiresAt])
+}
+
+// ======================== ADMIN MODULE ========================
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
